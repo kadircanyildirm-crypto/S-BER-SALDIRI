@@ -139,6 +139,9 @@ def main(argv=None) -> int:
     parser.add_argument("--browser", action="store_true",
                         help="Gercek tarayici (headless Chromium) ile JS-render + "
                              "istek yakalama (Playwright gerekir)")
+    parser.add_argument("--verify", action="store_true",
+                        help="Adversarial dogrulama: aktif bulgulari ikinci turda "
+                             "yeniden test et; tekrar etmeyeni (yanlis-pozitif) ele")
     parser.add_argument("--sca", default=None,
                         help="Bagimlilik (SCA) taramasi icin proje klasoru")
     parser.add_argument("--sarif", default=None,
@@ -268,7 +271,7 @@ def main(argv=None) -> int:
                           oob=oob, extra_points=extra_points,
                           discover_js=not args.no_js_discovery,
                           browser=args.browser, browser_cookies=browser_cookies,
-                          progress=_progress)
+                          verify=args.verify, progress=_progress)
     except OutOfScopeError as exc:
         print("Tarama durduruldu (kapsam): " + str(exc))
         return 4

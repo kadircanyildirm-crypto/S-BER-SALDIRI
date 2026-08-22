@@ -29,6 +29,13 @@ class ScanResult:
 
 ProgressFn = Callable[[str], None]
 
+# Deterministik (payload uretmeyen) kontroller: tekrar dogrulamaya gerek yok.
+_DETERMINISTIC = {
+    "headers", "cookies", "csrf", "info", "tls", "cors", "methods",
+    "clickjacking", "portscan", "dnsrecon", "techstack", "exposure",
+    "dirlisting", "graphql", "forcedbrowse", "js_secrets", "jwt",
+}
+
 
 def _dedupe(findings: List[Finding]) -> List[Finding]:
     seen = set()
@@ -50,6 +57,7 @@ def run_scan(client: Client, target: str,
              discover_js: bool = True,
              browser: bool = False,
              browser_cookies: Optional[dict] = None,
+             verify: bool = False,
              progress: Optional[ProgressFn] = None) -> ScanResult:
     checks = checks if checks is not None else all_checks()
     say = progress or (lambda _m: None)
@@ -115,6 +123,38 @@ def run_scan(client: Client, target: str,
         findings.extend(found)
 
     findings = _dedupe(findings)
+
+    # --- Adversarial dogrulama: aktif bulgulari ikinci turda yeniden test et ---
+    if verify:
+        active_ids = {f.check_id for f in findings if f.check_id not in _DETERMINISTIC}
+        if active_ids:
+            say("Dogrulama turu (adversarial verify): {n} aktif kontrol tekrar "
+                "kosuluyor...".format(n=len(active_ids)))
+            second = []
+            for check in checks:
+                if check.id in active_ids:
+                    try:
+                        second.extend(check.run(ctx))
+                    except Exception:  # noqa: BLE001
+                        pass
+            second_keys = {(f.check_id, f.url, f.param) for f in second}
+            kept = []
+            dropped = 0
+            for f in findings:
+                if f.check_id in _DETERMINISTIC:
+                    kept.append(f)
+                elif (f.check_id, f.url, f.param) in second_keys:
+                    if "dogrulandi" not in f.confidence:
+                        f.confidence = f.confidence + " + dogrulandi (2x)"
+                    kept.append(f)
+                else:
+                    dropped += 1
+            say("Dogrulama bitti: {k} bulgu tekrar etti (onaylandi), {d} tekrar "
+                "etmedi (elendi).".format(
+                    k=len([x for x in kept if x.check_id not in _DETERMINISTIC]),
+                    d=dropped))
+            findings = kept
+
     findings.sort(key=lambda f: f.sort_key())
 
     return ScanResult(

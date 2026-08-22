@@ -159,6 +159,8 @@ uygulamam.example
 | `--sarif DOSYA` | SARIF çıktısı (GitHub code-scanning / CI) |
 | `--sca KLASÖR` | Bağımlılık zafiyet taraması (npm/pip audit) — tek rapora katılır |
 | `--endpoints / --openapi / --har` | SPA/API endpoint içe aktarma (bkz. yukarısı) |
+| `--browser` | Headless Chromium ile JS-render + gerçek istek yakalama (Playwright) |
+| `--verify` | Adversarial doğrulama: aktif bulguları 2. turda test et, tekrar etmeyeni ele |
 | `--list-checks` | Kontrolleri listele |
 
 Çıkış kodu: Critical/High bulgu varsa `1` (CI'da hata olarak yakalanabilir), yoksa `0`.
