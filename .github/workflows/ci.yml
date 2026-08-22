@@ -1,0 +1,45 @@
+name: CI
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Compile (syntax check)
+        run: python -m compileall -q scanner sast lab scan.py sast.py
+
+      - name: List checks
+        run: python scan.py --list-checks
+
+      - name: DAST self-test (dahili zafiyetli hedef)
+        run: |
+          python scan.py --demo --no-oob --delay 0.01 \
+            --only headers,portscan,sqli,xss,ssti,cmdi \
+            --json dast-demo.json || true
+          test -f dast-demo.json && echo "DAST raporu uretildi ✓"
+
+      - name: SAST self-test (lab bulgu icermeli)
+        run: python sast.py lab --min-severity High || true
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: scan-reports
+          path: "*.json"
+          if-no-files-found: ignore

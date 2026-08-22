@@ -46,7 +46,7 @@ from scanner.checks.xxe import XxeCheck
 from scanner.engine import run_scan
 from scanner.http_client import Client
 from scanner.oob import OOBListener
-from scanner.report import to_console, to_html, to_json
+from scanner.report import to_console, to_html, to_json, to_sarif
 from scanner.scope import (
     AuthorizationError,
     OutOfScopeError,
@@ -136,6 +136,10 @@ def main(argv=None) -> int:
                         help="Tarayici DevTools HAR kaydi (json)")
     parser.add_argument("--no-js-discovery", action="store_true",
                         help="JS bundle'larindan API endpoint kesfini kapat")
+    parser.add_argument("--sca", default=None,
+                        help="Bagimlilik (SCA) taramasi icin proje klasoru")
+    parser.add_argument("--sarif", default=None,
+                        help="SARIF cikti dosyasi (GitHub code-scanning / CI)")
     args = parser.parse_args(argv)
 
     if args.list_checks:
@@ -261,10 +265,23 @@ def main(argv=None) -> int:
         if demo_server is not None:
             demo_server.shutdown()
 
+    # --- SCA (bagimlilik) taramasi, istenirse ---
+    if args.sca:
+        from scanner.sca import scan_deps
+        dep_findings = scan_deps(args.sca)
+        real = [f for f in dep_findings if f.check_id.startswith("sca:")]
+        print("SCA: +{n} bagimlilik bulgusu".format(n=len(real)))
+        result.findings.extend(dep_findings)
+        result.findings.sort(key=lambda f: f.sort_key())
+
     dt = time.perf_counter() - t0
     print("\n" + to_console(result))
     print("\nSure: {:.1f}s".format(dt))
 
+    if args.sarif:
+        with open(args.sarif, "w", encoding="utf-8") as fh:
+            fh.write(to_sarif(result))
+        print("SARIF rapor yazildi: " + args.sarif)
     if args.html:
         with open(args.html, "w", encoding="utf-8") as fh:
             fh.write(to_html(result))

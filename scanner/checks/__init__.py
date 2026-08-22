@@ -8,6 +8,9 @@ from typing import Dict, List
 from .base import Check, ScanContext
 from .recon import DnsReconCheck, PortScanCheck, TechFingerprintCheck
 from .access_control import ForcedBrowsingCheck, IdorCheck
+from .client_secrets import ClientSecretsCheck
+from .jwt_analysis import JwtAnalysisCheck
+from .mass_assignment import MassAssignmentCheck, PrototypePollutionCheck
 from .sql_injection import SqlInjectionCheck
 from .xss import XssCheck
 from .stored_xss import StoredXssCheck
@@ -66,6 +69,10 @@ def all_checks() -> List[Check]:
         OpenRedirectCheck(),
         ForcedBrowsingCheck(),
         IdorCheck(),
+        MassAssignmentCheck(),
+        PrototypePollutionCheck(),
+        JwtAnalysisCheck(),
+        ClientSecretsCheck(),
         # --- Sunucu tarafli ---
         SsrfCheck(),
         XxeCheck(),

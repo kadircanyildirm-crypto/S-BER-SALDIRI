@@ -133,13 +133,16 @@ uygulamam.example
 | `--max-pages N` / `--max-depth N` | Gezinme sınırları |
 | `--insecure` | TLS doğrulamasını kapat (self-signed lab için) |
 | `--html DOSYA` / `--json DOSYA` | Rapor çıktısı |
+| `--sarif DOSYA` | SARIF çıktısı (GitHub code-scanning / CI) |
+| `--sca KLASÖR` | Bağımlılık zafiyet taraması (npm/pip audit) — tek rapora katılır |
+| `--endpoints / --openapi / --har` | SPA/API endpoint içe aktarma (bkz. yukarısı) |
 | `--list-checks` | Kontrolleri listele |
 
 Çıkış kodu: Critical/High bulgu varsa `1` (CI'da hata olarak yakalanabilir), yoksa `0`.
 
 ---
 
-## Kapsanan kontroller (31)
+## Kapsanan kontroller (35)
 
 | ID | Kontrol | Teknik | CWE |
 |---|---|---|---|
@@ -148,6 +151,10 @@ uygulamam.example
 | `techstack` | Teknoloji Parmak İzi | başlık/çerez/gövde imzaları | CWE-200 |
 | `forcedbrowse` | Forced Browsing / Yetkisiz Erişim | admin/hassas uç keşfi | CWE-284 |
 | `idor` | IDOR / Privilege Escalation | sayısal kimlik değiştirme | CWE-639 |
+| `massassign` | Mass Assignment | role/isAdmin gövdeye enjekte | CWE-915 |
+| `protopollution` | Prototype Pollution | `__proto__` prob | CWE-1321 |
+| `jwt` | JWT Zafiyet Analizi | alg=none + zayıf secret kırma + exp | CWE-347 |
+| `js_secrets` | Frontend Sır Sızıntısı | JS bundle'larında API anahtarı/token | CWE-615 |
 | `sqli` | SQL Injection | hata + boolean + zaman-temelli | CWE-89 |
 | `cmdi` | OS Command Injection | zaman-temelli (Unix+Windows) + echo | CWE-78 |
 | `ssti` | Template Injection (SSTI) | aritmetik değerlendirme (7 motor) | CWE-1336 |

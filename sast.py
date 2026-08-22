@@ -30,7 +30,7 @@ from dataclasses import asdict
 from sast.engine import scan_path
 from scanner.engine import ScanResult
 from scanner.models import SEVERITY_ORDER
-from scanner.report import to_html
+from scanner.report import to_html, to_sarif
 
 SEV_THRESHOLD = {"Critical": 0, "High": 1, "Medium": 2, "Low": 3, "Info": 4}
 
@@ -107,6 +107,8 @@ def main(argv=None) -> int:
     p.add_argument("target", help="Yerel klasor yolu veya git URL")
     p.add_argument("--json", default=None)
     p.add_argument("--html", default=None)
+    p.add_argument("--sarif", default=None,
+                   help="SARIF cikti (GitHub code-scanning / CI)")
     p.add_argument("--min-severity", default="Info",
                    choices=["Critical", "High", "Medium", "Low", "Info"])
     args = p.parse_args(argv)
@@ -124,13 +126,18 @@ def main(argv=None) -> int:
         with open(args.json, "w", encoding="utf-8") as fh:
             fh.write(_json(result))
         print("JSON rapor yazildi: " + args.json)
-    if args.html:
+    if args.html or args.sarif:
         sr = ScanResult(target=root + " (SAST)", findings=result.findings,
                         pages_crawled=result.files_scanned, injection_points=0,
                         requests_sent=0)
-        with open(args.html, "w", encoding="utf-8") as fh:
-            fh.write(to_html(sr))
-        print("HTML rapor yazildi: " + args.html)
+        if args.html:
+            with open(args.html, "w", encoding="utf-8") as fh:
+                fh.write(to_html(sr))
+            print("HTML rapor yazildi: " + args.html)
+        if args.sarif:
+            with open(args.sarif, "w", encoding="utf-8") as fh:
+                fh.write(to_sarif(sr))
+            print("SARIF rapor yazildi: " + args.sarif)
 
     high = sum(1 for f in result.findings if f.severity in ("Critical", "High"))
     return 1 if high else 0

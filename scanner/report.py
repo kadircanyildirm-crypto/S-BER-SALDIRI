@@ -85,6 +85,62 @@ def to_json(result: ScanResult) -> str:
 
 
 # --------------------------------------------------------------------------
+# SARIF 2.1.0 (GitHub code-scanning / CI)
+# --------------------------------------------------------------------------
+_SARIF_LEVEL = {"Critical": "error", "High": "error", "Medium": "warning",
+                "Low": "note", "Info": "note"}
+
+
+def to_sarif(result: ScanResult) -> str:
+    import re as _re
+    rules = {}
+    results = []
+    for f in result.findings:
+        rid = f.check_id
+        if rid not in rules:
+            rules[rid] = {
+                "id": rid,
+                "name": rid,
+                "shortDescription": {"text": f.title},
+                "helpUri": (f.references[0] if f.references else ""),
+                "properties": {"cwe": f.cwe},
+            }
+        # url "path:line" veya bir URL olabilir
+        uri = f.url
+        line = None
+        m = _re.search(r":(\d+)$", f.url)
+        if m:
+            uri = f.url[: m.start()]
+            line = int(m.group(1))
+        region = {"startLine": line} if line else {"startLine": 1}
+        results.append({
+            "ruleId": rid,
+            "level": _SARIF_LEVEL.get(f.severity, "warning"),
+            "message": {"text": "[{sev}/{conf}] {title} — {ev}".format(
+                sev=f.severity, conf=f.confidence, title=f.title, ev=f.evidence)},
+            "locations": [{"physicalLocation": {
+                "artifactLocation": {"uri": uri},
+                "region": region}}],
+            "properties": {"severity": f.severity, "confidence": f.confidence,
+                           "remediation": f.remediation, "cwe": f.cwe},
+        })
+    doc = {
+        "$schema": "https://json.schemastore.org/sarif-2.1.0.json",
+        "version": "2.1.0",
+        "runs": [{
+            "tool": {"driver": {
+                "name": "EtikSiberLab-Scanner",
+                "informationUri": "https://github.com/kadircanyildirm-crypto/S-BER-SALDIRI",
+                "version": "1.0.0",
+                "rules": list(rules.values()),
+            }},
+            "results": results,
+        }],
+    }
+    return json.dumps(doc, indent=2, ensure_ascii=False)
+
+
+# --------------------------------------------------------------------------
 # HTML
 # --------------------------------------------------------------------------
 def to_html(result: ScanResult) -> str:
