@@ -8,6 +8,7 @@ from typing import Dict, List
 from .base import Check, ScanContext
 from .recon import DnsReconCheck, PortScanCheck, TechFingerprintCheck
 from .access_control import ForcedBrowsingCheck, IdorCheck
+from .idor_auto import IdorAutoCheck
 from .client_secrets import ClientSecretsCheck
 from .jwt_analysis import JwtAnalysisCheck
 from .mass_assignment import MassAssignmentCheck, PrototypePollutionCheck
@@ -69,6 +70,7 @@ def all_checks() -> List[Check]:
         OpenRedirectCheck(),
         ForcedBrowsingCheck(),
         IdorCheck(),
+        IdorAutoCheck(),
         MassAssignmentCheck(),
         PrototypePollutionCheck(),
         JwtAnalysisCheck(),

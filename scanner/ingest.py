@@ -241,6 +241,36 @@ def from_openapi(path: str, target: str) -> List[InjectionPoint]:
 # --------------------------------------------------------------------------
 # 4) HAR (tarayici DevTools kaydi)
 # --------------------------------------------------------------------------
+def cookies_from_har(path: str, target: str) -> Dict[str, str]:
+    """
+    HAR'daki kapsam-ici isteklerin Cookie basliklarindan oturum cerezlerini
+    toplar. IDOR/authenticated tarama icin tarayiciyi 'giris yapmis' yapar.
+    En cok cerez tasiyan istek referans alinir.
+    """
+    with open(path, "r", encoding="utf-8") as fh:
+        har = json.load(fh)
+    best: Dict[str, str] = {}
+    for entry in (har.get("log", {}).get("entries", []) or []):
+        req = entry.get("request", {})
+        if (urlparse(req.get("url", "")).hostname or "") != (urlparse(target).hostname or ""):
+            continue
+        jar: Dict[str, str] = {}
+        # 1) Yapisal cookies alani
+        for c in req.get("cookies", []) or []:
+            if c.get("name"):
+                jar[c["name"]] = c.get("value", "")
+        # 2) Cookie basligi (fallback)
+        for h in req.get("headers", []) or []:
+            if (h.get("name", "").lower() == "cookie") and h.get("value"):
+                for part in h["value"].split(";"):
+                    if "=" in part:
+                        k, v = part.split("=", 1)
+                        jar[k.strip()] = v.strip()
+        if len(jar) > len(best):
+            best = jar
+    return best
+
+
 def from_har(path: str, target: str) -> List[InjectionPoint]:
     with open(path, "r", encoding="utf-8") as fh:
         har = json.load(fh)

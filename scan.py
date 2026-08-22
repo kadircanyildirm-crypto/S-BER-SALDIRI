@@ -244,6 +244,13 @@ def main(argv=None) -> int:
             extra_points += ingest.from_openapi(args.openapi, target)
         if args.har:
             extra_points += ingest.from_har(args.har, target)
+            # HAR'daki oturum cerezlerini yukle -> authenticated IDOR/tarama
+            har_cookies = ingest.cookies_from_har(args.har, target)
+            for _k, _v in har_cookies.items():
+                client.session.cookies.set(_k, _v)
+            if har_cookies:
+                print("HAR'dan {n} oturum cerezi yuklendi (authenticated tarama).".format(
+                    n=len(har_cookies)))
         if extra_points:
             print("Ice aktarilan endpoint noktalari: " + str(len(extra_points)))
     except Exception as exc:  # noqa: BLE001

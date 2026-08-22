@@ -106,6 +106,12 @@ Keşfedilen uçlar **JSON gövde** ile test edilir (modern API'ler form değil J
 kullanır) ve **tüm aktif check'lere** (SQLi/XSS/SSRF/…) beslenir. Kapsam dışı
 host'lar (HAR'daki üçüncü-taraf çağrılar dahil) otomatik elenir.
 
+> **HAR ile IDOR otomasyonu:** `--har`, HAR'daki **oturum çerezlerini** de yükler —
+> yani tarayıcı senin oturumunla "giriş yapmış" olur. `idor_auto` kontrolü,
+> path/param ID'lerini (`/api/user/123`, `?id=123`) sistematik değiştirip
+> **taban/komşu/geçersiz** farkına bakarak yetkisiz nesne erişimini otomatik test
+> eder (yalnızca kullanıcıya-özel kaynaklarda → düşük yanlış-pozitif).
+
 ## Kapsam (scope) dosyası
 
 `scope.txt.example` dosyasını `scope.txt` olarak kopyalayıp yetkin olan hedefleri yaz:
@@ -142,7 +148,7 @@ uygulamam.example
 
 ---
 
-## Kapsanan kontroller (35)
+## Kapsanan kontroller (36)
 
 | ID | Kontrol | Teknik | CWE |
 |---|---|---|---|
@@ -150,7 +156,8 @@ uygulamam.example
 | `dnsrecon` | DNS Bilgi Toplama | A/AAAA/MX/NS/TXT | CWE-200 |
 | `techstack` | Teknoloji Parmak İzi | başlık/çerez/gövde imzaları | CWE-200 |
 | `forcedbrowse` | Forced Browsing / Yetkisiz Erişim | admin/hassas uç keşfi | CWE-284 |
-| `idor` | IDOR / Privilege Escalation | sayısal kimlik değiştirme | CWE-639 |
+| `idor` | IDOR / Privilege Escalation | sayısal kimlik değiştirme (query) | CWE-639 |
+| `idor_auto` | **IDOR Otomasyonu** | path+param ID, oturumlu, fark-tabanlı | CWE-639 |
 | `massassign` | Mass Assignment | role/isAdmin gövdeye enjekte | CWE-915 |
 | `protopollution` | Prototype Pollution | `__proto__` prob | CWE-1321 |
 | `jwt` | JWT Zafiyet Analizi | alg=none + zayıf secret kırma + exp | CWE-347 |

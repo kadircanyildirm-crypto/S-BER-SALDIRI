@@ -72,6 +72,7 @@ def index() -> str:
 <ul>
   <li><a href="/search?q=merhaba">Arama</a></li>
   <li><a href="/profile?id=2">Profil</a></li>
+  <li><a href="/account/2">Hesap (path IDOR)</a></li>
   <li><a href="/download?file=welcome.txt">Dosya indir</a></li>
   <li><a href="/ping?host=127.0.0.1">Ping</a></li>
   <li><a href="/fetch?url=http://127.0.0.1:5000/">Getir</a></li>
@@ -206,6 +207,20 @@ def profile() -> Response:
     if not row:
         return Response("bulunamadi", status=404)
     return Response("user=" + row[0] + " role=" + row[1] + " ssn=" + row[2])
+
+
+# --- IDOR (path segment) hedefi -----------------------------------------
+@app.route("/account/<int:uid>")
+def account(uid: int) -> Response:
+    con = sqlite3.connect(_DB_PATH)
+    cur = con.cursor()
+    # ZAFIYET: path'teki id icin yetki kontrolu yok (path-tabanli IDOR).
+    cur.execute("SELECT username, role, ssn FROM users WHERE id = ?", (uid,))
+    row = cur.fetchone()
+    con.close()
+    if not row:
+        return Response("bulunamadi", status=404)
+    return Response("account user=" + row[0] + " role=" + row[1] + " ssn=" + row[2])
 
 
 # --- SSRF hedefi ---------------------------------------------------------
