@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+
+# Rapor/gecici ciktilar
+*.log
+rapor*.html
+rapor*.json
+scope.txt
+
+# OS
+.DS_Store
+Thumbs.db

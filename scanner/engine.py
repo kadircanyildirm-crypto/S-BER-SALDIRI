@@ -1,0 +1,108 @@
+"""
+scanner/engine.py - Tarama akisini yoneten motor.
+
+Adimlar:
+  1) Hedefi gez (crawl) -> sayfalar + enjeksiyon noktalari.
+  2) Secili kontrolleri sirayla calistir.
+  3) Bulgulari topla, ciddiyet ve tekrar bazinda sirala/tekillestir.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Callable, List, Optional
+
+from .checks import ScanContext, all_checks
+from .checks.base import Check
+from .crawler import Crawler
+from .http_client import Client
+from .models import Finding
+
+
+@dataclass
+class ScanResult:
+    target: str
+    findings: List[Finding] = field(default_factory=list)
+    pages_crawled: int = 0
+    injection_points: int = 0
+    requests_sent: int = 0
+
+
+ProgressFn = Callable[[str], None]
+
+
+def _dedupe(findings: List[Finding]) -> List[Finding]:
+    seen = set()
+    out = []
+    for f in findings:
+        key = (f.check_id, f.title, f.url, f.param)
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append(f)
+    return out
+
+
+def run_scan(client: Client, target: str,
+             checks: Optional[List[Check]] = None,
+             max_pages: int = 60, max_depth: int = 3,
+             oob: object = None,
+             extra_points: Optional[List] = None,
+             discover_js: bool = True,
+             progress: Optional[ProgressFn] = None) -> ScanResult:
+    checks = checks if checks is not None else all_checks()
+    say = progress or (lambda _m: None)
+
+    say("Gezinme (crawl) basliyor: " + target)
+    crawler = Crawler(client, max_pages=max_pages, max_depth=max_depth)
+    pages, injection_points = crawler.crawl(target)
+    say("Gezinme bitti: {p} sayfa, {i} enjeksiyon noktasi.".format(
+        p=len(pages), i=len(injection_points)))
+
+    # --- SPA/API endpoint kesfi (Strix-yonu upgrade) ---
+    if discover_js:
+        try:
+            from .ingest import from_js
+            js_points = from_js(client, pages, target)
+            if js_points:
+                say("JS kesfi: +{n} API enjeksiyon noktasi.".format(n=len(js_points)))
+                injection_points += js_points
+        except Exception as exc:  # noqa: BLE001
+            say("JS kesfi atlandi: " + repr(exc))
+    if extra_points:
+        say("Ice aktarilan: +{n} enjeksiyon noktasi.".format(n=len(extra_points)))
+        injection_points += extra_points
+
+    # Birlestir + tekillestir
+    _seen = set()
+    _merged = []
+    for ip in injection_points:
+        k = (ip.method, ip.url, ip.where, ip.param, getattr(ip, "body_kind", "form"))
+        if k in _seen:
+            continue
+        _seen.add(k)
+        _merged.append(ip)
+    injection_points = _merged
+    say("Toplam enjeksiyon noktasi: {n}".format(n=len(injection_points)))
+
+    ctx = ScanContext(client=client, target=target, pages=pages,
+                      injection_points=injection_points, oob=oob)
+
+    findings: List[Finding] = []
+    for check in checks:
+        say("Kontrol calisiyor: " + check.name)
+        try:
+            found = check.run(ctx)
+        except Exception as exc:  # noqa: BLE001
+            say("  ! '" + check.name + "' hata verdi: " + repr(exc))
+            found = []
+        if found:
+            say("  -> {n} bulgu.".format(n=len(found)))
+        findings.extend(found)
+
+    findings = _dedupe(findings)
+    findings.sort(key=lambda f: f.sort_key())
+
+    return ScanResult(
+        target=target, findings=findings, pages_crawled=len(pages),
+        injection_points=len(injection_points), requests_sent=client.request_count,
+    )

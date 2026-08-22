@@ -1,0 +1,8 @@
+# KAPSAM (SCOPE) DOSYASI - yalnizca test etme YETKINIZ olan hedefleri yazin.
+# Her satir bir host ya da joker kalip. '#' ile baslayan satirlar yorumdur.
+#
+# Ornekler:
+# uygulamam.example
+# *.uygulamam.example        (tum alt alan adlari)
+# 127.0.0.1
+# staging.sirketim.local
