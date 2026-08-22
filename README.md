@@ -267,3 +267,9 @@ Her bulgunun `Cozum` alanı ne yapılacağını söyler. Sınıf bazında ayrın
 1. `scanner/checks/` altında `Check`'ten türeyen bir sınıf yaz (`id`, `name`, `run(ctx)`).
 2. Her istekte `ctx.client`'ı kullan — kapsam zorunluluğu otomatik uygulanır.
 3. Sınıfı `scanner/checks/__init__.py` içindeki `all_checks()` listesine ekle.
+
+## Lisans
+
+[MIT](LICENSE) — Copyright (c) 2026 Kadir Can Yildirim.
+
+> Etik kullanim: bu arac yalnizca SAHIBI oldugunuz ya da YAZILI IZNINIZ olan sistemleri test etmek icindir. Detaylar icin yukaridaki "Etik & Yasal Sinir" bolumune bakin.
