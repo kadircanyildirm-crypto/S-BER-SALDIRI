@@ -136,6 +136,9 @@ def main(argv=None) -> int:
                         help="Tarayici DevTools HAR kaydi (json)")
     parser.add_argument("--no-js-discovery", action="store_true",
                         help="JS bundle'larindan API endpoint kesfini kapat")
+    parser.add_argument("--browser", action="store_true",
+                        help="Gercek tarayici (headless Chromium) ile JS-render + "
+                             "istek yakalama (Playwright gerekir)")
     parser.add_argument("--sca", default=None,
                         help="Bagimlilik (SCA) taramasi icin proje klasoru")
     parser.add_argument("--sarif", default=None,
@@ -259,10 +262,13 @@ def main(argv=None) -> int:
     print("\nTarama basliyor. Kontroller: " + ", ".join(c.id for c in checks))
     t0 = time.perf_counter()
     try:
+        browser_cookies = {c.name: c.value for c in client.session.cookies}
         result = run_scan(client, target, checks=checks,
                           max_pages=args.max_pages, max_depth=args.max_depth,
                           oob=oob, extra_points=extra_points,
-                          discover_js=not args.no_js_discovery, progress=_progress)
+                          discover_js=not args.no_js_discovery,
+                          browser=args.browser, browser_cookies=browser_cookies,
+                          progress=_progress)
     except OutOfScopeError as exc:
         print("Tarama durduruldu (kapsam): " + str(exc))
         return 4

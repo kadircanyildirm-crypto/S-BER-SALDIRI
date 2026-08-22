@@ -112,6 +112,23 @@ host'lar (HAR'daki üçüncü-taraf çağrılar dahil) otomatik elenir.
 > **taban/komşu/geçersiz** farkına bakarak yetkisiz nesne erişimini otomatik test
 > eder (yalnızca kullanıcıya-özel kaynaklarda → düşük yanlış-pozitif).
 
+### Gerçek tarayıcı (headless Chromium) — `--browser`
+
+Statik JS analizinin ötesinde: sayfayı **gerçekten çalıştırır**, SPA'nın ürettiği
+tüm runtime isteklerini (fetch/XHR, method + gövde) yakalar. Canlı bir SPA'da
+**200+ gerçek istek** yakalayıp test edilebilir uçlara çevirir.
+
+```bash
+# Bir kez kurulum (opsiyonel, ~130 MB):
+pip install playwright && python -m playwright install chromium
+
+# Sonra:
+python scan.py http://localhost:8000 --scope 127.0.0.1 --i-am-authorized --browser
+```
+
+Oturum çerezleri (`--cookie`/`--login`/`--har`) tarayıcı bağlamına da yüklenir →
+**authenticated render**. Playwright kurulu değilse `--browser` sessizce atlanır.
+
 ## Kapsam (scope) dosyası
 
 `scope.txt.example` dosyasını `scope.txt` olarak kopyalayıp yetkin olan hedefleri yaz:

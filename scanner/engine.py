@@ -48,6 +48,8 @@ def run_scan(client: Client, target: str,
              oob: object = None,
              extra_points: Optional[List] = None,
              discover_js: bool = True,
+             browser: bool = False,
+             browser_cookies: Optional[dict] = None,
              progress: Optional[ProgressFn] = None) -> ScanResult:
     checks = checks if checks is not None else all_checks()
     say = progress or (lambda _m: None)
@@ -57,6 +59,19 @@ def run_scan(client: Client, target: str,
     pages, injection_points = crawler.crawl(target)
     say("Gezinme bitti: {p} sayfa, {i} enjeksiyon noktasi.".format(
         p=len(pages), i=len(injection_points)))
+
+    # --- Gercek tarayici (headless Chromium) ile JS-render + istek yakalama ---
+    if browser:
+        try:
+            from .browser import render_and_capture
+            b_pages, b_points = render_and_capture(
+                target, client.scope, cookies=browser_cookies, progress=say)
+            pages += b_pages
+            injection_points += b_points
+            say("Browser: +{p} sayfa, +{i} enjeksiyon noktasi.".format(
+                p=len(b_pages), i=len(b_points)))
+        except Exception as exc:  # noqa: BLE001
+            say("Browser render atlandi: " + str(exc)[:120])
 
     # --- SPA/API endpoint kesfi (Strix-yonu upgrade) ---
     if discover_js:

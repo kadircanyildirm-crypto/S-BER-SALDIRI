@@ -2,4 +2,6 @@ flask>=2.0
 requests>=2.25
 werkzeug>=2.0
 beautifulsoup4>=4.9
-dnspython>=2.0  # opsiyonel: DNS MX/NS/TXT enumerasyonu icin
+dnspython>=2.0  # opsiyonel: DNS MX/NS/TXT enumerasyonu
+# playwright>=1.40  # opsiyonel: --browser (headless Chromium ile JS-render)
+#   kurulum: pip install playwright && python -m playwright install chromium
