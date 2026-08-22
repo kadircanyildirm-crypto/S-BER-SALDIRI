@@ -37,6 +37,28 @@ python scan.py http://127.0.0.1:8000 --scope 127.0.0.1 --insecure
 
 `--demo` çıktısı (bu makinede gerçekten çalıştırıldı): **23 bulgu** — 1 Critical (komut enjeksiyonu, gerçek 5.1s gecikme), 11 High (SQLi + XSS + path traversal — gerçek `win.ini` okundu), 6 Medium, 3 Low, 2 Info.
 
+## Siber Poligon (kapalı devre eğitim ortamı)
+
+Saldırı tekniklerini **gerçekten uygulayıp** teste tabi tutabileceğin, kendi
+içinde kapalı bir poligon. Bilerek-açık hedef servisler (`lab/`) + bunlara karşı
+çalışan egzersiz modülleri (`redteam/`). Her şey `127.0.0.1`'de; dış sisteme
+dokunmaz. Kapsam ve tam katalog: [`docs/ATTACK_LAB.md`](docs/ATTACK_LAB.md).
+
+```bash
+python -m lab.range          # poligonu başlat (webapp:5000, auth:5001, internal:5002)
+python redteam.py list       # egzersiz kataloğunu listele
+python redteam.py run all    # tümünü çalıştır (poligonu otomatik başlatır)
+python redteam.py run ssrf-pivot   # tek modül
+```
+
+Hedefler: `webapp` (SQLi/XSS/SSRF/XXE/IDOR/deserialization), `auth` (zayıf
+kilit + tahmin edilebilir OTP/oturum → brute/spray/stuffing/MFA/session), `internal`
+(SSRF ile erişilen iç servis + sahte cloud-metadata/IAM → SSRF pivot zinciri).
+
+> Etik: Poligon yalnızca kendi hedeflerine karşı çalışır. Yıkıcı/kitlesel-zarar
+> teknikleri için çalışan araç üretilmez; onlar `docs/ATTACK_LAB.md`'de tespit/
+> savunma ve izole-VM yönlendirmesi olarak ele alınır.
+
 ## İki mod: SAST (kaynak kod) + DAST (çalışan uygulama)
 
 Bir GitHub repon varsa **iki tamamlayıcı yol** var:
