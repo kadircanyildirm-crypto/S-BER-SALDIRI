@@ -39,12 +39,37 @@ class ForcedBrowsingCheck(Check):
                                   allow_redirects=False)
         except Exception:  # noqa: BLE001
             return []
+        # Ana sayfa (SPA kabugu) — SPA'lar her rotaya ayni index.html'i doner;
+        # bunlari "erisilebilir hassas uc" saymamak icin karsilastirma referansi.
+        try:
+            home = ctx.client.get(ctx.target, allow_redirects=False)
+            home_body = home.text
+        except Exception:  # noqa: BLE001
+            home_body = ""
         findings: List[Finding] = []
         for path in self.PATHS:
             url = urljoin(root + "/", path.lstrip("/"))
             try:
                 r = ctx.client.get(url, allow_redirects=False)
             except Exception:  # noqa: BLE001
+                continue
+            # SPA kabugu mu (ana sayfayla ayni)? Oyleyse gercek uc degil -> atla.
+            if home_body and similarity(r.text, home_body) > 0.9:
+                continue
+            # HTML yanitlar SPA'larda genelde client-route kabugudur (veri degil).
+            # HTML ise yalnizca admin/hassas ISARET tasiyorsa raporla; aksi halde
+            # (JSON/text veri yaniti) dogrudan degerlendir. Bu, SPA rotalarindaki
+            # yanlis-pozitifi kaldirir.
+            ctype = r.headers.get("Content-Type", "").lower()
+            is_html = "html" in ctype
+            # Yalnizca tartismasiz altyapi/yonetim panelleri (mesru client-route
+            # olamaz). Genel "password/admin" gibi ipuclari SPA sayfalarinda
+            # yanlis-pozitif urettigi icin BILEREK dahil edilmedi.
+            admin_marker = re.search(
+                r"phpmyadmin|swagger-ui|swaggerui|actuator|graphiql|adminer|"
+                r"kibana|grafana|jenkins|prometheus|\"openapi\"\s*:",
+                r.text, re.IGNORECASE)
+            if is_html and not admin_marker:
                 continue
             # 200 + "yok" cevabindan belirgin farkli => gercek, erisilebilir uc.
             if r.status == 200 and (r.status != miss.status

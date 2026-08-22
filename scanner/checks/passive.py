@@ -128,10 +128,16 @@ class CsrfCheck(Check):
     def run(self, ctx: ScanContext) -> List[Finding]:
         findings: List[Finding] = []
         seen_forms = set()
-        # POST enjeksiyon noktalarini forma gore grupla.
+        # Yalnizca GERCEK HTML <form> POST'lari klasik CSRF vektorudur (tarayici
+        # otomatik submit eder). JS/browser/HAR/OpenAPI'den kesfedilen API uclari
+        # fetch/XHR ile cagrilir -> application/json + CORS preflight korur; bunlar
+        # CSRF-FP kaynagidir, o yuzden elenir. Ayrimi 'source' verir:
+        # crawler'in <form> etiketlerinden urettikleri source == "form".
         forms: Dict[str, Dict[str, str]] = {}
         for ip in ctx.injection_points:
-            if ip.method != "POST":
+            if ip.method != "POST" or ip.source != "form":
+                continue
+            if getattr(ip, "body_kind", "form") == "json":
                 continue
             forms.setdefault(ip.url, dict(ip.params))
         for action, fields in forms.items():
