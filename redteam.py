@@ -16,6 +16,14 @@ from __future__ import annotations
 
 import sys
 
+# Windows konsollari (cp1254 vb.) katalogdaki Unicode isaretleri basamaz;
+# cikti akislarini UTF-8'e cevir (destekleyen surumlerde sessizce gecerli).
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")  # Python 3.7+
+    except (AttributeError, ValueError):
+        pass
+
 from redteam import ALL_MODULES
 from redteam.runner import format_result, run_selected, summary
 

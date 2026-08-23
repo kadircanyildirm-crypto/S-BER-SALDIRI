@@ -24,6 +24,14 @@ import json
 import os
 import subprocess
 import sys
+
+# Windows konsollari (cp1254 vb.) hedeften gelen Unicode icerigi basamayabilir;
+# cikti akislarini UTF-8'e cevir (destekleyen surumlerde sessizce gecerli).
+for _stream in (sys.stdout, sys.stderr):
+    try:
+        _stream.reconfigure(encoding="utf-8")  # Python 3.7+
+    except (AttributeError, ValueError):
+        pass
 import tempfile
 from dataclasses import asdict
 
