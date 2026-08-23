@@ -59,6 +59,22 @@ kilit + tahmin edilebilir OTP/oturum → brute/spray/stuffing/MFA/session), `int
 > teknikleri için çalışan araç üretilmez; onlar `docs/ATTACK_LAB.md`'de tespit/
 > savunma ve izole-VM yönlendirmesi olarak ele alınır.
 
+## Testler
+
+Aracın **gerçekten** zafiyet bulduğunu simülasyonla değil, kendi bilerek-açık
+hedeflerine karşı çalışan bir `pytest` suiti kanıtlar (46 test): her DAST
+kontrolü demo hedefte beklenen bulguyu üretmeli, SAST kuralları bilinen
+tehlikeli desenleri yakalayıp temiz kodda yanlış-pozitif vermemeli, 10 poligon
+modülü hedefe ulaşmalı, ve **kapsam kilidi** kapsam-dışı isteği engellemeli.
+
+```bash
+pip install -r requirements-dev.txt
+pytest                    # tümü (46 test; sunucuları kapalı-devre ayağa kaldırır)
+pytest -m "not slow"      # hızlı alt küme (28 test; zaman-temelli check'leri atlar)
+```
+
+Tüm sunucular `127.0.0.1`'de efemeral portta başlar; dış sisteme dokunulmaz.
+
 ## İki mod: SAST (kaynak kod) + DAST (çalışan uygulama)
 
 Bir GitHub repon varsa **iki tamamlayıcı yol** var:

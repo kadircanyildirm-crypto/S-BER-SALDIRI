@@ -18,10 +18,13 @@ jobs:
           python-version: "3.12"
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-dev.txt
 
       - name: Compile (syntax check)
-        run: python -m compileall -q scanner sast lab scan.py sast.py
+        run: python -m compileall -q scanner sast lab redteam scan.py sast.py redteam.py
+
+      - name: Run tests (pytest)
+        run: pytest -q
 
       - name: List checks
         run: python scan.py --list-checks
