@@ -19,6 +19,7 @@ from .auth_attacks import (
 )
 from .web_attacks import DeserRce, SqliDbDump
 from .ssrf_chain import SsrfCloudTakeover
+from .chain import ChainScenario
 
 #: Katalog sirasi (kesif -> kimlik -> web -> zincir)
 ALL_MODULES: List[Attack] = [
@@ -31,6 +32,7 @@ ALL_MODULES: List[Attack] = [
     SqliDbDump(),
     DeserRce(),
     SsrfCloudTakeover(),
+    ChainScenario(),
 ]
 
 
