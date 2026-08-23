@@ -29,6 +29,13 @@ USERS = {
 _SESSIONS = {}  # token -> username
 
 
+def _seed_demo_sessions() -> None:
+    # Poligon senaryosu: canli bir admin oturumu (session-hijacking hedefi).
+    # Gercek bir uygulamada admin oturum acmis olurdu; token tahmin edilebilir
+    # (md5(user)[:16]) oldugu icin bu oturum calinabilir.
+    _SESSIONS[_weak_token("admin")] = "admin"
+
+
 def _weak_token(username: str) -> str:
     # ZAFIYET: token yalnizca kullanici adindan turetiliyor -> tahmin edilebilir.
     return hashlib.md5(username.encode()).hexdigest()[:16]
@@ -38,6 +45,9 @@ def _predictable_otp(username: str) -> str:
     # ZAFIYET: OTP deterministik; saldirgan algoritmayi bilirse hesaplar.
     return str(int(hashlib.md5(("otp:" + username).encode()).hexdigest(), 16)
                % 1000000).zfill(6)
+
+
+_seed_demo_sessions()
 
 
 @app.route("/")
