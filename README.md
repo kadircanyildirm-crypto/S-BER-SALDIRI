@@ -62,15 +62,16 @@ kilit + tahmin edilebilir OTP/oturum → brute/spray/stuffing/MFA/session), `int
 ## Testler
 
 Aracın **gerçekten** zafiyet bulduğunu simülasyonla değil, kendi bilerek-açık
-hedeflerine karşı çalışan bir `pytest` suiti kanıtlar (46 test): her DAST
-kontrolü demo hedefte beklenen bulguyu üretmeli, SAST kuralları bilinen
-tehlikeli desenleri yakalayıp temiz kodda yanlış-pozitif vermemeli, 10 poligon
-modülü hedefe ulaşmalı, ve **kapsam kilidi** kapsam-dışı isteği engellemeli.
+hedeflerine karşı çalışan bir `pytest` suiti kanıtlar (64 test): **36 DAST
+kontrolünün tamamı** en az bir gerçek pozitifle test edilir (ana demo hedefi +
+`lab/coverage_targets.py` kapsam hedefi), SAST kuralları bilinen tehlikeli
+desenleri yakalayıp temiz kodda yanlış-pozitif vermemeli, 10 poligon modülü
+hedefe ulaşmalı, ve **kapsam kilidi** kapsam-dışı isteği engellemeli.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                    # tümü (46 test; sunucuları kapalı-devre ayağa kaldırır)
-pytest -m "not slow"      # hızlı alt küme (28 test; zaman-temelli check'leri atlar)
+pytest                    # tümü (64 test; sunucuları kapalı-devre ayağa kaldırır)
+pytest -m "not slow"      # hızlı alt küme (46 test; zaman-temelli check'leri atlar)
 ```
 
 Tüm sunucular `127.0.0.1`'de efemeral portta başlar; dış sisteme dokunulmaz.
