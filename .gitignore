@@ -16,3 +16,6 @@ scope.txt
 # OS
 .DS_Store
 Thumbs.db
+
+# graphify uretilmis grafik ciktisi (graphify update . ile yeniden uretilir)
+graphify-out/

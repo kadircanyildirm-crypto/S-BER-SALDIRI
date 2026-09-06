@@ -46,6 +46,14 @@ from .passive import (
     InfoDisclosureCheck,
     SecurityHeadersCheck,
 )
+# --- Genisletilmis kontroller (yetkili test + savunma/dayaniklilik) ---
+from .graphql_injection import GraphQLInjectionCheck
+from .takeover import SubdomainTakeoverCheck
+from .websocket import WebSocketCheck
+from .race_condition import RaceConditionCheck
+from .cve_assess import CveAssessCheck
+from .resilience import DefensePostureCheck, DosResilienceCheck
+from .email_auth import EmailAuthCheck
 
 
 def all_checks() -> List[Check]:
@@ -94,6 +102,16 @@ def all_checks() -> List[Check]:
         CsrfCheck(),
         InfoDisclosureCheck(),
         TlsCheck(),
+        # --- Genisletilmis: yetkili-test degerlendirmeleri ---
+        GraphQLInjectionCheck(),
+        SubdomainTakeoverCheck(),
+        WebSocketCheck(),
+        RaceConditionCheck(),
+        CveAssessCheck(),
+        # --- Genisletilmis: savunma / dayaniklilik ("saldiri olsa ne kadar dayanir") ---
+        DosResilienceCheck(),
+        DefensePostureCheck(),
+        EmailAuthCheck(),
     ]
 
 

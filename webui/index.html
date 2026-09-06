@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Etik Siber Laboratuvar - Kontrol Paneli</title>
+<style>
+  :root{
+    --bg:#0d1117; --panel:#161b22; --panel2:#1c232c; --line:#2b333d;
+    --fg:#e6edf3; --muted:#8b949e; --accent:#3b82f6; --accent2:#1f6feb;
+    --crit:#e5484d; --high:#f76808; --med:#ffb224; --low:#46a758; --info:#7d8590;
+    --ok:#3fb950; --bad:#f85149;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);
+    font:14px/1.5 -apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif}
+  a{color:var(--accent)}
+  header{padding:16px 22px;border-bottom:1px solid var(--line);background:var(--panel)}
+  header h1{margin:0;font-size:18px;letter-spacing:.3px}
+  header h1 .dot{color:var(--ok)}
+  .ethic{margin:10px 22px 0;padding:9px 14px;border:1px solid #7a5c00;
+    background:#241d05;color:#e9c46a;border-radius:8px;font-size:12.5px}
+  nav{display:flex;gap:4px;padding:12px 18px 0;border-bottom:1px solid var(--line);
+    background:var(--panel)}
+  nav button{background:transparent;border:0;color:var(--muted);padding:10px 16px;
+    cursor:pointer;font-size:14px;border-bottom:2px solid transparent}
+  nav button.active{color:var(--fg);border-bottom-color:var(--accent)}
+  main{padding:22px;max-width:1200px;margin:0 auto}
+  .tab{display:none}.tab.active{display:block}
+  .grid{display:grid;grid-template-columns:340px 1fr;gap:20px}
+  @media(max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px}
+  .card h3{margin:0 0 12px;font-size:14px;color:var(--muted);text-transform:uppercase;
+    letter-spacing:.5px}
+  label{display:block;margin:10px 0 4px;color:var(--muted);font-size:12.5px}
+  input[type=text],input[type=number]{width:100%;padding:8px 10px;background:var(--bg);
+    border:1px solid var(--line);border-radius:7px;color:var(--fg);font-size:13px}
+  .row{display:flex;gap:8px;align-items:center;margin:8px 0}
+  .row input[type=checkbox]{width:16px;height:16px;accent-color:var(--accent)}
+  .row label{margin:0;color:var(--fg)}
+  button.go{margin-top:14px;width:100%;padding:10px;background:var(--accent2);color:#fff;
+    border:0;border-radius:8px;font-size:14px;cursor:pointer;font-weight:600}
+  button.go:hover{background:var(--accent)}
+  button.ghost{background:transparent;border:1px solid var(--line);color:var(--fg);
+    padding:8px 12px;border-radius:7px;cursor:pointer;font-size:12.5px}
+  button.ghost:hover{border-color:var(--accent)}
+  .log{background:#010409;border:1px solid var(--line);border-radius:8px;padding:12px;
+    height:180px;overflow:auto;font:12px/1.55 ui-monospace,Consolas,monospace;
+    color:#9fb0c0;white-space:pre-wrap;word-break:break-word}
+  .chips{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+  .chip{padding:5px 11px;border-radius:20px;font-size:12px;font-weight:600;color:#0d1117}
+  .chip.Critical{background:var(--crit);color:#fff}.chip.High{background:var(--high);color:#fff}
+  .chip.Medium{background:var(--med)}.chip.Low{background:var(--low);color:#fff}
+  .chip.Info{background:var(--info);color:#fff}
+  table{width:100%;border-collapse:collapse;margin-top:8px;font-size:13px}
+  th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px}
+  tr.f{cursor:pointer}tr.f:hover{background:var(--panel2)}
+  .sev{font-weight:700;font-size:11px;padding:2px 8px;border-radius:5px;color:#fff;white-space:nowrap}
+  .sev.Critical{background:var(--crit)}.sev.High{background:var(--high)}
+  .sev.Medium{background:var(--med);color:#000}.sev.Low{background:var(--low)}.sev.Info{background:var(--info)}
+  .detail{background:var(--panel2);font-size:12.5px}
+  .detail dt{color:var(--muted);margin-top:6px;font-size:11.5px;text-transform:uppercase}
+  .detail dd{margin:2px 0 0;word-break:break-word}
+  .detail code{background:#010409;padding:2px 6px;border-radius:5px;display:inline-block;
+    font:12px ui-monospace,monospace;color:#79c0ff}
+  .badge{font-size:11px;font-weight:700;padding:3px 9px;border-radius:6px}
+  .badge.ok{background:rgba(63,185,80,.15);color:var(--ok);border:1px solid var(--ok)}
+  .badge.bad{background:rgba(248,81,73,.12);color:var(--bad);border:1px solid var(--bad)}
+  .mod{border:1px solid var(--line);border-radius:9px;padding:12px 14px;margin:10px 0;background:var(--panel)}
+  .mod h4{margin:0 0 6px;font-size:14px}
+  .mod .steps{margin:8px 0 0;padding-left:18px;color:var(--muted);font-size:12.5px}
+  .mod .loot{margin:8px 0 0;font-size:12px;color:#f0b429}
+  .muted{color:var(--muted)}
+  .dlrow{display:flex;gap:8px;margin:12px 0 0;flex-wrap:wrap}
+  .hidden{display:none}
+  .spin{display:inline-block;width:12px;height:12px;border:2px solid var(--muted);
+    border-top-color:var(--accent);border-radius:50%;animation:sp .7s linear infinite;
+    vertical-align:-1px;margin-right:6px}
+  @keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<header>
+  <h1><span class="dot">●</span> Etik Siber Laboratuvar &mdash; Kontrol Paneli</h1>
+</header>
+<div class="ethic">⚠️ Yalnizca <b>sahibi oldugunuz</b> ya da <b>yazili izniniz</b> olan
+  hedefleri tarayin. Kapsam disi hedefe tek istek bile gitmez (kutuphane duzeyinde
+  kilit). Panel yalnizca <code>127.0.0.1</code>'e baglidir.</div>
+
+<nav>
+  <button data-tab="dast" class="active">🎯 DAST Tarama</button>
+  <button data-tab="sast">📄 SAST (Kaynak Kod)</button>
+  <button data-tab="poligon">🧪 Poligon</button>
+</nav>
+
+<main>
+  <!-- ============ DAST ============ -->
+  <section id="dast" class="tab active">
+    <div class="grid">
+      <div class="card">
+        <h3>Tarama Ayarlari</h3>
+        <button class="ghost" id="d-demo" style="width:100%">▶ Dahili demo hedefini tara</button>
+        <hr style="border:0;border-top:1px solid var(--line);margin:14px 0">
+        <label>Hedef URL</label>
+        <input type="text" id="d-target" placeholder="http://127.0.0.1:8000">
+        <label>Kapsam (scope) &mdash; host/kalip, virgulle</label>
+        <input type="text" id="d-scope" placeholder="127.0.0.1, *.example.com">
+        <div class="row"><input type="checkbox" id="d-auth"><label for="d-auth">
+          Bu hedefi test etme yetkim var</label></div>
+        <div class="row"><input type="checkbox" id="d-verify"><label for="d-verify">
+          Adversarial dogrulama (--verify)</label></div>
+        <div class="row"><input type="checkbox" id="d-insecure"><label for="d-insecure">
+          TLS dogrulamasini kapat</label></div>
+        <div class="row"><input type="checkbox" id="d-nooob"><label for="d-nooob">
+          OOB dinleyiciyi kapat</label></div>
+        <label>Istek gecikmesi (sn)</label>
+        <input type="number" id="d-delay" value="0.2" step="0.1" min="0">
+        <label>Maks. sayfa</label>
+        <input type="number" id="d-pages" value="40" min="1">
+        <button class="go" id="d-run">Taramayi Baslat</button>
+      </div>
+      <div class="card">
+        <h3>Canli Ilerleme <span id="d-spin" class="spin hidden"></span></h3>
+        <div class="log" id="d-log">Bekleniyor…</div>
+        <div class="chips" id="d-chips"></div>
+        <div class="dlrow hidden" id="d-dl">
+          <a class="ghost" id="d-dl-html" target="_blank">HTML rapor</a>
+          <a class="ghost" id="d-dl-json" target="_blank">JSON</a>
+          <a class="ghost" id="d-dl-sarif" target="_blank">SARIF</a>
+        </div>
+        <div id="d-results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ SAST ============ -->
+  <section id="sast" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h3>Statik Analiz</h3>
+        <label>Taranacak yol (klasor)</label>
+        <input type="text" id="s-path" placeholder=". veya C:/yol/projem">
+        <button class="go" id="s-run">Analizi Baslat</button>
+        <p class="muted" style="font-size:12px;margin-top:12px">
+          Kaynak kodu CALISTIRMADAN tehlikeli desenleri (SQLi, komut enjeksiyonu,
+          zayif kripto, sabit sirlar…) bulur.</p>
+      </div>
+      <div class="card">
+        <h3>Canli Ilerleme <span id="s-spin" class="spin hidden"></span></h3>
+        <div class="log" id="s-log">Bekleniyor…</div>
+        <div class="chips" id="s-chips"></div>
+        <div class="dlrow hidden" id="s-dl">
+          <a class="ghost" id="s-dl-html" target="_blank">HTML rapor</a>
+          <a class="ghost" id="s-dl-json" target="_blank">JSON</a>
+        </div>
+        <div id="s-results"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ POLIGON ============ -->
+  <section id="poligon" class="tab">
+    <div class="grid">
+      <div class="card">
+        <h3>Egzersiz Modulleri</h3>
+        <p class="muted" style="font-size:12px">Kapali-devre poligon (127.0.0.1).
+          Modulleri secip calistir.</p>
+        <div id="p-modules"></div>
+        <button class="go" id="p-run">Secilenleri Calistir</button>
+        <button class="ghost" id="p-all" style="width:100%;margin-top:8px">Tumunu calistir</button>
+      </div>
+      <div class="card">
+        <h3>Canli Ilerleme <span id="p-spin" class="spin hidden"></span></h3>
+        <div class="log" id="p-log">Bekleniyor…</div>
+        <div id="p-results"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const el = (t,c,txt) => { const e=document.createElement(t); if(c)e.className=c;
+  if(txt!=null)e.textContent=txt; return e; };
+const esc = s => String(s==null?"":s);
+
+// --- sekmeler ---
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>{
+  document.querySelectorAll('nav button').forEach(x=>x.classList.remove('active'));
+  document.querySelectorAll('.tab').forEach(x=>x.classList.remove('active'));
+  b.classList.add('active'); $('#'+b.dataset.tab).classList.add('active');
+});
+
+// --- ortak: is baslat + canli izle ---
+function runJob(endpoint, body, o){
+  o.log.textContent=""; o.spin.classList.remove('hidden');
+  if(o.chips)o.chips.innerHTML=""; if(o.results)o.results.innerHTML="";
+  if(o.dl)o.dl.classList.add('hidden');
+  fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
+    body:JSON.stringify(body)}).then(r=>r.json().then(j=>({s:r.status,j}))).then(({s,j})=>{
+    if(s!==200){ o.log.textContent="⛔ "+(j.error||"hata"); o.spin.classList.add('hidden'); return; }
+    watch(j.job_id,o);
+  }).catch(e=>{o.log.textContent="⛔ "+e; o.spin.classList.add('hidden');});
+}
+function watch(id,o){
+  const ev=new EventSource('/api/job/'+id+'/events');
+  ev.onmessage=e=>{ o.log.textContent += e.data+"\n"; o.log.scrollTop=o.log.scrollHeight; };
+  ev.addEventListener('done',()=>{ ev.close(); finish(id,o); });
+  ev.addEventListener('error',()=>{ ev.close(); o.spin.classList.add('hidden'); });
+}
+function finish(id,o){
+  fetch('/api/job/'+id).then(r=>r.json()).then(j=>{
+    o.spin.classList.add('hidden');
+    if(j.status==='error'){ o.log.textContent += "\n⛔ "+j.error; return; }
+    o.render(j.result, id);
+  });
+}
+
+// --- DAST ---
+function dastBody(demo){
+  return { demo:!!demo, target:$('#d-target').value.trim(),
+    scope:$('#d-scope').value.split(/[,\s]+/).filter(Boolean),
+    authorized:$('#d-auth').checked, verify:$('#d-verify').checked,
+    insecure:$('#d-insecure').checked, no_oob:$('#d-nooob').checked,
+    delay:parseFloat($('#d-delay').value)||0, max_pages:parseInt($('#d-pages').value)||40 };
+}
+const dastO={ log:$('#d-log'), spin:$('#d-spin'), chips:$('#d-chips'),
+  results:$('#d-results'), dl:$('#d-dl'),
+  render:(res,id)=>{ renderScan(res,dastO); wireDownloads(id,'d',true); } };
+$('#d-run').onclick=()=>runJob('/api/dast',dastBody(false),dastO);
+$('#d-demo').onclick=()=>runJob('/api/dast',dastBody(true),dastO);
+
+// --- SAST ---
+const sastO={ log:$('#s-log'), spin:$('#s-spin'), chips:$('#s-chips'),
+  results:$('#s-results'), dl:$('#s-dl'),
+  render:(res,id)=>{ renderScan(res,sastO,true); wireDownloads(id,'s',false); } };
+$('#s-run').onclick=()=>runJob('/api/sast',{path:$('#s-path').value.trim()||'.'},sastO);
+
+function wireDownloads(id,prefix,sarif){
+  $('#'+prefix+'-dl').classList.remove('hidden');
+  $('#'+prefix+'-dl-html').href='/api/job/'+id+'/report.html';
+  $('#'+prefix+'-dl-json').href='/api/job/'+id+'/report.json';
+  if(sarif) $('#'+prefix+'-dl-sarif').href='/api/job/'+id+'/report.sarif';
+}
+
+function renderScan(res,o,isSast){
+  if(!res){o.results.textContent="sonuc yok";return;}
+  const order=['Critical','High','Medium','Low','Info'];
+  o.chips.innerHTML="";
+  order.forEach(s=>{ const n=(res.counts||{})[s]; if(n){ const c=el('span','chip '+s,
+    s+': '+n); o.chips.appendChild(c);} });
+  const meta=el('div','muted'); meta.style.fontSize='12px';
+  meta.textContent= isSast
+    ? (res.files_scanned+' dosya tarandi · '+res.findings.length+' bulgu')
+    : (res.pages_crawled+' sayfa · '+res.injection_points+' enjeksiyon noktasi · '
+       +res.requests_sent+' istek · '+res.findings.length+' bulgu');
+  o.results.innerHTML=""; o.results.appendChild(meta);
+  if(!res.findings.length){ o.results.appendChild(el('p','muted','Bulgu yok.')); return; }
+  const t=el('table'); const thead=el('tr');
+  ['Ciddiyet','Kontrol','Baslik', isSast?'Konum':'URL'].forEach(h=>thead.appendChild(el('th',null,h)));
+  t.appendChild(thead);
+  res.findings.forEach(f=>{
+    const tr=el('tr','f');
+    const td1=el('td'); td1.appendChild(el('span','sev '+f.severity,f.severity)); tr.appendChild(td1);
+    tr.appendChild(el('td',null,f.check_id));
+    tr.appendChild(el('td',null,f.title));
+    const u=el('td'); u.style.wordBreak='break-all';
+    u.textContent=(f.method?f.method+' ':'')+f.url+(f.param?' ['+f.param+']':''); tr.appendChild(u);
+    const det=el('tr','detail hidden'); const dtd=el('td'); dtd.colSpan=4;
+    const dl=el('dl');
+    const add=(k,v,code)=>{ if(!v)return; dl.appendChild(el('dt',null,k));
+      const dd=el('dd'); if(code){const c=el('code',null,v);dd.appendChild(c);} else dd.textContent=v;
+      dl.appendChild(dd); };
+    add('Kanit',f.evidence); add('Aciklama',f.detail); add('Cozum',f.remediation);
+    add('CWE',f.cwe); add('Tekrar (repro)',f.repro,true);
+    if(f.references&&f.references.length) add('Referans',f.references.join('  '));
+    dtd.appendChild(dl); det.appendChild(dtd);
+    tr.onclick=()=>det.classList.toggle('hidden');
+    t.appendChild(tr); t.appendChild(det);
+  });
+  o.results.appendChild(t);
+}
+
+// --- POLIGON ---
+const polO={ log:$('#p-log'), spin:$('#p-spin'), results:$('#p-results'),
+  render:res=>renderPoligon(res,polO) };
+function loadCatalog(){
+  fetch('/api/catalog').then(r=>r.json()).then(j=>{
+    const box=$('#p-modules'); box.innerHTML="";
+    j.modules.forEach(m=>{ const r=el('div','row');
+      const cb=el('input'); cb.type='checkbox'; cb.value=m.id; cb.id='m-'+m.id;
+      const lb=el('label'); lb.htmlFor='m-'+m.id; lb.innerHTML='<b>'+m.id+'</b> <span class="muted">'
+        +esc(m.name)+'</span>';
+      r.appendChild(cb); r.appendChild(lb); box.appendChild(r); });
+  });
+}
+function selectedModules(){ return [...document.querySelectorAll('#p-modules input:checked')]
+  .map(c=>c.value); }
+$('#p-run').onclick=()=>runJob('/api/poligon',{modules:selectedModules()},polO);
+$('#p-all').onclick=()=>runJob('/api/poligon',{modules:'all'},polO);
+function renderPoligon(res,o){
+  o.results.innerHTML="";
+  if(!res||!res.modules){o.results.textContent="sonuc yok";return;}
+  o.results.appendChild(el('p','muted',res.ok+'/'+res.total+' modul hedefe ulasti.'));
+  res.modules.forEach(m=>{
+    const d=el('div','mod');
+    const h=el('h4'); h.textContent=m.id+' — '+m.name+' ';
+    const b=el('span','badge '+(m.success?'ok':'bad'),m.success?'BASARILI':'basarisiz');
+    h.appendChild(b); d.appendChild(h);
+    if(m.steps.length){ const ol=el('ol','steps');
+      m.steps.forEach(s=>ol.appendChild(el('li',null,s.desc+(s.detail?': '+s.detail:''))));
+      d.appendChild(ol); }
+    if(m.loot.length){ const lt=el('div','loot','🎯 '+m.loot.join('  |  ')); d.appendChild(lt); }
+    if(m.note){ d.appendChild(el('div','muted',m.note)); }
+    o.results.appendChild(d);
+  });
+}
+loadCatalog();
+</script>
+</body>
+</html>

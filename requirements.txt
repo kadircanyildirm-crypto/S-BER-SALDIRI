@@ -5,3 +5,9 @@ beautifulsoup4>=4.9
 dnspython>=2.0  # opsiyonel: DNS MX/NS/TXT enumerasyonu
 # playwright>=1.40  # opsiyonel: --browser (headless Chromium ile JS-render)
 #   kurulum: pip install playwright && python -m playwright install chromium
+# --- LLM analist (--llm) ---
+# UCRETSIZ/ACIK KAYNAK yol (varsayilan): Ollama veya OpenAI-uyumlu yerel uc.
+#   EKSTRA PYTHON PAKETI GEREKMEZ (mevcut 'requests' kullanilir).
+#   kurulum: https://ollama.com  ->  ollama pull llama3.1
+# anthropic>=0.40  # SADECE opsiyonel ucretli Claude yolu icin (--llm-provider anthropic)
+#   kurulum: pip install anthropic  (+ ANTHROPIC_API_KEY)

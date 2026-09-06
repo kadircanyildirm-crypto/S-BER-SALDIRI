@@ -61,9 +61,55 @@ def to_console(result: ScanResult) -> str:
         a("    Cozum : " + f.remediation)
         for ref in f.references:
             a("    Kaynak: " + ref)
+    _console_llm(result, lines.append)
     a("")
     a("=" * 70)
     return "\n".join(lines)
+
+
+def _console_llm(result: ScanResult, a) -> None:
+    """LLM analist ciktisini konsola ekler (varsa)."""
+    an = getattr(result, "llm_analysis", None)
+    if not an or not getattr(an, "ok", lambda: False)():
+        return
+    a("")
+    a("-" * 70)
+    a("LLM ANALIST (" + (an.provider + "/" if an.provider else "") + an.model + ")")
+    a("-" * 70)
+    if an.summary:
+        a("Ozet: " + an.summary)
+    if an.chains:
+        a("")
+        a("Saldiri zincirleri:")
+        for c in an.chains:
+            ids = ", ".join("#" + str(i + 1) for i in c.get("finding_ids", []))
+            a("  - [{s}] {n} ({ids})".format(
+                s=c.get("severity", "?"), n=c.get("name", ""), ids=ids))
+            if c.get("narrative"):
+                a("      " + c["narrative"])
+    fp = [t for t in an.triage if t.get("verdict") == "false_positive"]
+    if fp:
+        a("")
+        a("Olasi yanlis-pozitifler (LLM triyaji):")
+        for t in fp:
+            a("  - #{i} ({c}): {r}".format(
+                i=t.get("id", 0) + 1, c=t.get("confidence", "?"),
+                r=t.get("reason", "")))
+    if an.priority:
+        order = ", ".join("#" + str(i + 1) for i in an.priority[:10])
+        a("")
+        a("Oncelik sirasi (en acil): " + order)
+    if an.usage:
+        u = an.usage
+        a("")
+        if u.get("free"):
+            a("LLM maliyeti: giris={i} cikis={o} tok (ucretsiz/yerel)".format(
+                i=u.get("input_tokens", 0), o=u.get("output_tokens", 0)))
+        else:
+            a("LLM maliyeti: giris={i} cikis={o} cache_read={c} tok ~${d}".format(
+                i=u.get("input_tokens", 0), o=u.get("output_tokens", 0),
+                c=u.get("cache_read_input_tokens", 0),
+                d=u.get("estimated_cost_usd", 0)))
 
 
 # --------------------------------------------------------------------------
@@ -81,6 +127,16 @@ def to_json(result: ScanResult) -> str:
         },
         "findings": [asdict(f) for f in result.findings],
     }
+    an = getattr(result, "llm_analysis", None)
+    if an is not None and getattr(an, "ok", lambda: False)():
+        data["llm_analysis"] = {
+            "model": an.model,
+            "summary": an.summary,
+            "triage": an.triage,
+            "chains": an.chains,
+            "priority": an.priority,
+            "usage": an.usage,
+        }
     return json.dumps(data, indent=2, ensure_ascii=False)
 
 
@@ -185,6 +241,8 @@ def to_html(result: ScanResult) -> str:
             if f.repro else "",
             remediation=html.escape(f.remediation), refs=refs))
 
+    llm_html = _html_llm(getattr(result, "llm_analysis", None))
+
     return """<!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -211,15 +269,71 @@ def to_html(result: ScanResult) -> str:
   a {{ color:#6cb2ff; }}
   .head {{ display:flex; flex-wrap:wrap; align-items:center; gap:6px;
           margin-bottom:10px; }}
+  .llm {{ background:#141b17; border:1px solid #24402e; border-left:4px solid #2fbf71;
+         border-radius:10px; margin:10px 0 16px; padding:6px 16px; }}
+  .llm h2 {{ font-size:1.05rem; margin:10px 0 6px; color:#7ee0a2; }}
+  .llm ul {{ margin:6px 0; padding-left:20px; }}
+  .llm li {{ margin:6px 0; line-height:1.5; }}
 </style></head><body>
   <h1>Guvenlik Tarama Raporu</h1>
   <div class="meta">Hedef: <code>{target}</code> &middot; {pages} sayfa &middot;
     {ips} enjeksiyon noktasi &middot; {reqs} istek</div>
   <div class="head">{badges}</div>
+  {llm}
   {rows}
   <p class="meta">Not: Bulgular otomatik uretilmistir; kritik olanlari manuel
     dogrulayin. Yalnizca yetkiniz olan sistemleri test edin.</p>
 </body></html>""".format(
         target=html.escape(result.target), pages=result.pages_crawled,
         ips=result.injection_points, reqs=result.requests_sent, badges=badges,
+        llm=llm_html,
         rows="\n".join(rows) or "<p>Hic bulgu yok.</p>")
+
+
+def _html_llm(an) -> str:
+    """LLM analist ciktisini HTML bloguna cevirir (varsa)."""
+    if not an or not getattr(an, "ok", lambda: False)():
+        return ""
+    label = ((getattr(an, "provider", "") + "/") if getattr(an, "provider", "")
+             else "") + getattr(an, "model", "")
+    parts = ['<div class="llm"><h2>LLM Analist &middot; <span class="conf">'
+             + html.escape(label) + "</span></h2>"]
+    if an.summary:
+        parts.append("<p><b>Ozet:</b> " + html.escape(an.summary) + "</p>")
+    if an.chains:
+        parts.append("<p><b>Saldiri zincirleri:</b></p><ul>")
+        for c in an.chains:
+            ids = ", ".join("#" + str(i + 1) for i in c.get("finding_ids", []))
+            parts.append(
+                '<li><span class="pill" style="background:{col}">{sev}</span> '
+                "<b>{n}</b> <span class=\"conf\">({ids})</span><br>{nar}</li>".format(
+                    col=_SEV_COLORS.get(c.get("severity", "Info"), "#5a6270"),
+                    sev=html.escape(c.get("severity", "?")),
+                    n=html.escape(c.get("name", "")), ids=html.escape(ids),
+                    nar=html.escape(c.get("narrative", ""))))
+        parts.append("</ul>")
+    fp = [t for t in an.triage if t.get("verdict") == "false_positive"]
+    if fp:
+        parts.append("<p><b>Olasi yanlis-pozitifler (triyaj):</b></p><ul>")
+        for t in fp:
+            parts.append("<li>#{i} <span class=\"conf\">({c})</span> {r}</li>".format(
+                i=t.get("id", 0) + 1, c=html.escape(t.get("confidence", "?")),
+                r=html.escape(t.get("reason", ""))))
+        parts.append("</ul>")
+    if an.priority:
+        order = ", ".join("#" + str(i + 1) for i in an.priority[:10])
+        parts.append("<p><b>Oncelik (en acil):</b> " + html.escape(order) + "</p>")
+    if an.usage:
+        u = an.usage
+        if u.get("free"):
+            parts.append('<p class="meta">Token: giris={i} cikis={o} '
+                         "&middot; ucretsiz/yerel</p>".format(
+                             i=u.get("input_tokens", 0), o=u.get("output_tokens", 0)))
+        else:
+            parts.append('<p class="meta">Token: giris={i} cikis={o} cache_read={c}'
+                         " &middot; tahmini ~${d}</p>".format(
+                             i=u.get("input_tokens", 0), o=u.get("output_tokens", 0),
+                             c=u.get("cache_read_input_tokens", 0),
+                             d=u.get("estimated_cost_usd", 0)))
+    parts.append("</div>")
+    return "\n".join(parts)

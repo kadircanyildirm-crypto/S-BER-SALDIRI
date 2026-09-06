@@ -80,9 +80,14 @@ class HostHeaderInjectionCheck(Check):
                     confidence="Kesin", url=url, method="GET",
                     evidence="Sahte 'Host: " + self.CANARY + "' degeri " + where +
                              " icinde yansidi.",
-                    detail="Uygulama Host basligini guvenmeden kullaniyor; sifre "
-                           "sifirlama baglantisi zehirlemesi ve web cache poisoning "
-                           "riski dogurur.",
+                    detail="Uygulama Host basligini guvenmeden kullaniyor ve degeri "
+                           + where + " icinde yansitiyor. Dogrulanan birincil risk: "
+                           "onunde paylasimli/CDN onbellek varsa web cache poisoning "
+                           "ve (govdeye yansiyorsa canonical/link uzerinden) SEO "
+                           "manipulasyonu. Mutlak baglantilar -ozellikle e-posta/parola "
+                           "sifirlama- Host'tan uretiliyorsa baglanti zehirlemesi de "
+                           "mumkundur; bunu uygulamanin URL uretim koduna bakarak "
+                           "dogrulayin (cogu uygulama bunu sabit bir taban URL'den uretir).",
                     remediation="Host basligini bir allow-list ile dogrulayin; "
                                 "mutlak URL'leri sabit, yapilandirilmis alan adindan "
                                 "uretin, gelen Host'a guvenmeyin.",

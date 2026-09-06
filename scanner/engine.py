@@ -25,6 +25,7 @@ class ScanResult:
     pages_crawled: int = 0
     injection_points: int = 0
     requests_sent: int = 0
+    llm_analysis: object = None  # opsiyonel: scanner.llm.LLMAnalysis (varsa)
 
 
 ProgressFn = Callable[[str], None]

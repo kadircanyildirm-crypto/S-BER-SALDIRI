@@ -40,12 +40,23 @@ INDEX_HTML = """<!doctype html><html><head><title>Kapsam Hedefi</title>
   <li><a href="/ldap?u=test">ldap</a></li>
   <li><a href="/xpath?x=test">xpath</a></li>
   <li><a href="/reflect?ref=test">reflect</a></li>
+  <li><a href="/parked">parked</a></li>
+  <li><a href="/oldstack">oldstack</a></li>
+  <li><a href="/upload">upload</a></li>
 </ul>
 <form method="post" action="/admin-login">
   <input name="username" value="">
   <input name="password" type="password" value="">
   <input type="submit" value="giris">
 </form>
+<form method="post" action="/redeem">
+  <input name="code" value="PROMO">
+  <input type="submit" value="redeem">
+</form>
+<script>
+  // ZAFIYET (websocket): sifrelenmemis ws:// kullanimi (Origin dogrulamasi belirsiz)
+  try { var s = new WebSocket("ws://127.0.0.1:9/live"); } catch (e) {}
+</script>
 </body></html>"""
 
 
@@ -115,9 +126,56 @@ def dotenv():
 
 @app.route("/graphql", methods=["POST", "GET"])
 def graphql():
-    # ZAFIYET (graphql): introspection acik, sema sizar.
-    return jsonify(data={"__schema": {"queryType": {"name": "Query"},
-                                      "types": [{"name": "User"}]}})
+    # ZAFIYET (graphql / graphql_injection): introspection acik + alan onerisi +
+    # arguman enjeksiyonunda arka-uc hatasi + sinirsiz batch.
+    j = request.get_json(silent=True)
+    if isinstance(j, list):  # sorgu yigini (batch) kabul ediliyor
+        return jsonify([{"data": {"__typename": "Query"}} for _ in j])
+    q = ""
+    if isinstance(j, dict):
+        q = str(j.get("query", ""))
+    if not q:
+        q = request.get_data(as_text=True) or request.args.get("query", "")
+    ql = q.lower()
+    if "__schema" in ql:  # introspection acik -> sema sizar
+        return jsonify(data={"__schema": {"queryType": {"name": "Query"},
+                                          "types": [{"name": "User"}]}})
+    if "usr" in ql:       # alan onerisi -> sema sizintisi
+        return jsonify(errors=[{"message": 'Cannot query field "usr" on type '
+                                '"Query". Did you mean "user"?'}])
+    if "'" in q or "\\" in q or '"' in q:  # arguman enjeksiyonu -> DB hatasi
+        return jsonify(errors=[{"message": "SQL syntax error near \"'\" at line 1"}])
+    return jsonify(data={"__typename": "Query"})
+
+
+@app.route("/parked")
+def parked():
+    # ZAFIYET (takeover): sahipsiz servis parmak izi (dangling CNAME benzeri).
+    return ("<html><body><h1>404</h1>"
+            "<p>There isn't a GitHub Pages site here.</p></body></html>"), 200
+
+
+@app.route("/oldstack")
+def oldstack():
+    # ZAFIYET (cve_assess): eski/destek-disi bilesen surumu ifsa ediliyor.
+    resp = make_response("<html><body>eski yigin</body></html>")
+    resp.headers["X-Powered-By"] = "PHP/5.4.45"
+    return resp
+
+
+@app.route("/upload", methods=["GET", "POST"])
+def upload():
+    # ZAFIYET (defense_posture): kisitsiz dosya yukleme alani.
+    if request.method == "POST":
+        return jsonify(ok=True)  # tip/boyut/AV kontrolu yok
+    return ("<html><body><form method='post' enctype='multipart/form-data'>"
+            "<input type='file' name='f'><input type='submit'></form></body></html>")
+
+
+@app.route("/redeem", methods=["POST"])
+def redeem():
+    # ZAFIYET (race): durum-degistiren uc; kilit/idempotency/rate-limit yok.
+    return jsonify(ok=True, credited=True)
 
 
 @app.route("/mongo")

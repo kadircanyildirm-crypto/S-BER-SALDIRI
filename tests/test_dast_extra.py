@@ -53,6 +53,9 @@ CRAWL_CHECKS = [
     "cookies", "info", "cors", "dirlisting", "graphql", "exposure",
     "js_secrets", "jwt", "defaultcreds", "methods",
     "nosqli", "ldapi", "xpathi", "crlf",
+    # --- Genisletilmis kontroller ---
+    "graphql_injection", "takeover", "websocket", "cve_assess",
+    "defense_posture", "dos_resilience", "race",
 ]
 
 
@@ -88,14 +91,46 @@ def test_protopollution_detects(cov):
     assert any(f.check_id == "protopollution" for f in findings)
 
 
-def test_all_36_checks_now_have_a_proof():
-    # Bu dosya + test_dast.py birlikte 36 kontrolun tamamini kapsar.
+def test_email_auth_flags_missing_spf_and_dmarc(monkeypatch):
+    # DNS'e baglidir; kapali-devre kalmak icin TXT sorgusu taklit edilir.
+    # SPF ve DMARC kaydi YOK senaryosu -> iki Medium bulgu beklenir.
+    check = checks_by_id()["email_auth"]
+    monkeypatch.setattr(check, "_txt", lambda name: [])
+    ctx = ScanContext(client=None, target="http://victim.example",
+                      pages=[], injection_points=[], oob=None)
+    findings = check.run(ctx)
+    ids = [f.check_id for f in findings]
+    titles = " | ".join(f.title.lower() for f in findings)
+    assert ids and all(i == "email_auth" for i in ids)
+    assert "spf" in titles and "dmarc" in titles
+
+
+def test_email_auth_flags_weak_policies(monkeypatch):
+    # SPF var ama '-all' yok (zayif) + DMARC p=none -> iki Low bulgu.
+    check = checks_by_id()["email_auth"]
+
+    def fake_txt(name):
+        if name.startswith("_dmarc."):
+            return ["v=DMARC1; p=none; rua=mailto:x@victim.example"]
+        return ["v=spf1 include:_spf.google.com ?all"]
+
+    monkeypatch.setattr(check, "_txt", fake_txt)
+    ctx = ScanContext(client=None, target="https://victim.example",
+                      pages=[], injection_points=[], oob=None)
+    findings = check.run(ctx)
+    sevs = {f.severity for f in findings}
+    assert findings and "Low" in sevs
+
+
+def test_all_checks_now_have_a_proof():
+    # Bu dosya + test_dast.py birlikte TUM kontrollerin tamamini kapsar.
     proven_in_dast = {
         "sqli", "cmdi", "ssti", "xss", "stored_xss", "lfi", "openredirect",
         "idor", "idor_auto", "forcedbrowse", "ssrf", "xxe", "hostheader",
         "clickjacking", "csrf", "headers", "tls", "techstack", "portscan",
     }
-    proven_here = set(CRAWL_CHECKS) | {"dnsrecon", "massassign", "protopollution"}
+    proven_here = set(CRAWL_CHECKS) | {
+        "dnsrecon", "massassign", "protopollution", "email_auth"}
     all_ids = set(checks_by_id().keys())
     uncovered = all_ids - proven_in_dast - proven_here
     assert not uncovered, "Hala kanitsiz kontrol var: {}".format(sorted(uncovered))

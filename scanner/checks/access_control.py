@@ -30,6 +30,27 @@ class ForcedBrowsingCheck(Check):
         "/swagger-ui", "/swagger-ui.html", "/api-docs", "/.well-known/",
     ]
 
+    # Kimlik dogrulama KAPISI isaretleri: bir uc 200 dönse de bunlardan biri
+    # varsa "korumasiz ifsa" DEGILDIR (login/parola/TOTP kapisi). ASGI/uvicorn
+    # gibi kucuk-harf baslikli sunucularda Content-Type ile ayirt edilemedigi
+    # icin (yanlis pozitif kaynagi) bu ek pozitif-sinyal filtresi gerekir.
+    _GATE_KEYS = ("totp", "one-time", "otp kod", "otp code", "authenticator",
+                  "2fa", "iki adimli", "two-factor", "verification code",
+                  "dogrulama kodu")
+
+    def _is_auth_gate(self, r) -> bool:
+        # HTTP kimlik dogrulama meydan okumasi.
+        if r.headers.get("WWW-Authenticate"):
+            return True
+        low = (r.text or "").lower()
+        # Parola alanli bir giris formu -> kapi.
+        if 'type="password"' in low or "type='password'" in low:
+            return True
+        # Cok adimli giris (form + TOTP/OTP ipucu).
+        if "form" in low and any(k in low for k in self._GATE_KEYS):
+            return True
+        return False
+
     def run(self, ctx: ScanContext) -> List[Finding]:
         p = urlparse(ctx.target)
         root = urlunparse((p.scheme, p.netloc, "", "", "", ""))
@@ -55,6 +76,10 @@ class ForcedBrowsingCheck(Check):
                 continue
             # SPA kabugu mu (ana sayfayla ayni)? Oyleyse gercek uc degil -> atla.
             if home_body and similarity(r.text, home_body) > 0.9:
+                continue
+            # Kimlik dogrulama KAPISI mi (login/parola/TOTP/WWW-Authenticate)?
+            # 200 dönse de korumasiz ifsa degildir -> yanlis pozitifi engelle.
+            if self._is_auth_gate(r):
                 continue
             # HTML yanitlar SPA'larda genelde client-route kabugudur (veri degil).
             # HTML ise yalnizca admin/hassas ISARET tasiyorsa raporla; aksi halde

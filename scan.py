@@ -154,6 +154,25 @@ def main(argv=None) -> int:
                         help="Bagimlilik (SCA) taramasi icin proje klasoru")
     parser.add_argument("--sarif", default=None,
                         help="SARIF cikti dosyasi (GitHub code-scanning / CI)")
+    # --- LLM analist katmani (opsiyonel; varsayilan UCRETSIZ/ACIK KAYNAK) ---
+    parser.add_argument("--llm", action="store_true",
+                        help="Tarama bitince LLM ile analiz et: triyaj (yanlis-pozitif "
+                             "ayikla) + zafiyet zinciri + oncelik + yonetici ozeti. "
+                             "Varsayilan yerel/ucretsiz (Ollama); yoksa sessizce atlanir.")
+    parser.add_argument("--llm-provider", default=None,
+                        help="LLM saglayici: ollama (yerel/ucretsiz, VARSAYILAN) | "
+                             "openai (OpenAI-uyumlu uc: llama.cpp/LM Studio/vLLM/OpenRouter) "
+                             "| anthropic (ucretli Claude)")
+    parser.add_argument("--llm-model", default=None,
+                        help="Model. ollama: llama3.1/qwen2.5/mistral/deepseek-r1 (once "
+                             "'ollama pull'). anthropic: claude-opus-5/claude-haiku-4-5")
+    parser.add_argument("--llm-base-url", default=None,
+                        help="ollama/openai uc adresi (or. http://localhost:11434 veya "
+                             "http://localhost:8080/v1 veya https://openrouter.ai/api/v1)")
+    parser.add_argument("--llm-effort", default=None,
+                        help="Sadece anthropic: low|medium|high|xhigh|max (varsayilan low)")
+    parser.add_argument("--llm-max-findings", type=int, default=None,
+                        help="LLM'e gonderilecek azami bulgu (varsayilan 40; kaynak siniri)")
     args = parser.parse_args(argv)
 
     if args.list_checks:
@@ -297,6 +316,23 @@ def main(argv=None) -> int:
         print("SCA: +{n} bagimlilik bulgusu".format(n=len(real)))
         result.findings.extend(dep_findings)
         result.findings.sort(key=lambda f: f.sort_key())
+
+    # --- LLM analist katmani (opsiyonel) ---
+    if args.llm:
+        from scanner.llm import LLMConfig, analyze, is_available
+        cfg = LLMConfig.from_env(enabled=True, provider=args.llm_provider,
+                                 model=args.llm_model, base_url=args.llm_base_url,
+                                 effort=args.llm_effort,
+                                 max_findings=args.llm_max_findings)
+        reason = is_available(cfg)
+        if reason:
+            print("\nLLM analiz atlandi: " + reason)
+        else:
+            print("\nLLM analiz calisiyor (" + cfg.model + ") ...")
+            analysis = analyze(result, cfg, progress=_progress)
+            result.llm_analysis = analysis
+            if not analysis.ok():
+                print("LLM analiz basarisiz: " + analysis.error)
 
     dt = time.perf_counter() - t0
     print("\n" + to_console(result))

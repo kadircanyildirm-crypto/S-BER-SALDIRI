@@ -13,6 +13,7 @@ from dataclasses import dataclass
 from typing import Dict, Optional
 
 import requests
+from requests.structures import CaseInsensitiveDict
 
 from .models import InjectionPoint
 from .scope import Scope
@@ -72,7 +73,7 @@ class Client:
             text = text[: self.max_bytes]
         return Response(
             status=resp.status_code,
-            headers={k: v for k, v in resp.headers.items()},
+            headers=CaseInsensitiveDict(resp.headers),
             text=text,
             elapsed=elapsed,
             url=resp.url,
@@ -122,5 +123,5 @@ class Client:
         if len(text) > self.max_bytes:
             text = text[: self.max_bytes]
         return Response(status=resp.status_code,
-                        headers={k: v for k, v in resp.headers.items()},
+                        headers=CaseInsensitiveDict(resp.headers),
                         text=text, elapsed=elapsed, url=resp.url, raw=resp)

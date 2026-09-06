@@ -62,7 +62,7 @@ kilit + tahmin edilebilir OTP/oturum → brute/spray/stuffing/MFA/session), `int
 ## Testler
 
 Aracın **gerçekten** zafiyet bulduğunu simülasyonla değil, kendi bilerek-açık
-hedeflerine karşı çalışan bir `pytest` suiti kanıtlar (64 test): **36 DAST
+hedeflerine karşı çalışan bir `pytest` suiti kanıtlar (79 test): **44 DAST
 kontrolünün tamamı** en az bir gerçek pozitifle test edilir (ana demo hedefi +
 `lab/coverage_targets.py` kapsam hedefi), SAST kuralları bilinen tehlikeli
 desenleri yakalayıp temiz kodda yanlış-pozitif vermemeli, 10 poligon modülü
@@ -70,11 +70,108 @@ hedefe ulaşmalı, ve **kapsam kilidi** kapsam-dışı isteği engellemeli.
 
 ```bash
 pip install -r requirements-dev.txt
-pytest                    # tümü (64 test; sunucuları kapalı-devre ayağa kaldırır)
-pytest -m "not slow"      # hızlı alt küme (46 test; zaman-temelli check'leri atlar)
+pytest                    # tümü (79 test; sunucuları kapalı-devre ayağa kaldırır)
+pytest -m "not slow"      # hızlı alt küme (60 test; zaman-temelli check'leri atlar)
 ```
 
 Tüm sunucular `127.0.0.1`'de efemeral portta başlar; dış sisteme dokunulmaz.
+
+## Genişletilmiş kontroller (yetkili test + savunma/dayanıklılık)
+
+Temel 36 kontrole ek olarak, yalnızca **sahibi olduğun / yazılı iznin olan**
+hedeflerde çalışacak şekilde 8 kontrol daha eklendi (aynı kapsam + yetki kilidi
+altında). Bunların bir kısmı saldırı-değerlendirmesi, bir kısmı ise "**saldırı
+gelse hedef ne kadar dayanır/savunur?**" sorusuna bakan **savunma** kontrolüdür.
+Hiçbiri yıkıcı değildir (flood/veri-silme/kötü amaçlı yük üretmez).
+
+| id | Ne yapar | Tür |
+|----|----------|-----|
+| `graphql_injection` | GraphQL argüman enjeksiyonu (DB hata sızıntısı), alan önerisiyle şema sızması, sınırsız batch | Saldırı-değerlendirme |
+| `takeover` | Sahipsiz servis parmak izi + devralmaya-yatkın dangling CNAME (subdomain takeover) | Saldırı-değerlendirme |
+| `websocket` | `ws://` (şifresiz) kullanımı + CSWSH (Origin doğrulaması) duruşu | Saldırı-değerlendirme |
+| `race` | Durum-değiştiren uçlara kontrollü küçük eş-zamanlı demet → olası TOCTOU penceresi | Saldırı-değerlendirme |
+| `cve_assess` | Sürüm başlıklarından bilinen zafiyetli/EOL bileşen eşleştirme (CVE; **sömürü yok**) | Saldırı-değerlendirme |
+| `dos_resilience` | Küçük, sabit-sınırlı demetle rate-limit ölçümü → DoS/kaba-kuvvete dayanıklılık | **Savunma** |
+| `defense_posture` | Kısıtsız dosya-yükleme (malware) + izlenebilirlik/korelasyon başlığı (tespit/adli iz) | **Savunma** |
+| `email_auth` | DNS'ten SPF / DKIM / DMARC → e-posta spoofing / phishing savunması | **Savunma** |
+
+> **Etik sınır korunur:** DoS/DDoS, fidye yazılımı/malware, kitlesel hedefleme,
+> tespit-atlatma (evasion) ve phishing **saldırı aracı olarak üretilmez**. Bu
+> tehditler yukarıdaki `dos_resilience` / `defense_posture` / `email_auth`
+> kontrollerinde **savunma/dayanıklılık ölçümü** olarak ele alınır. Ağ/binary
+> exploit, kablosuz, mobil/APK ve bulut-config denetimi bu web aracının kapsamı
+> dışındadır (ayrı araçlar/altyapı gerektirir).
+
+## LLM analist katmanı (opsiyonel · varsayılan ÜCRETSIZ/AÇIK KAYNAK)
+
+Strix gibi araçlar LLM'i **taramayı sürükleyen otonom ajan** olarak kullanır ve
+bol token/para yakar. Buradaki yaklaşım tam tersidir: ağır işi (payload, tespit)
+**bedava/deterministik** kontroller yapar; LLM yalnızca tarama **bittikten
+sonra**, kendi güçlü olduğu işe girer. Varsayılan olarak **yerel, ücretsiz, açık
+kaynak** modellerle (Ollama) çalışır — hiçbir API parası ödemeden.
+
+`--llm` verildiğinde tek bir çağrıda şunlar üretilir:
+
+- **Triyaj** — yalnızca *belirsiz* (`Olası`) bulgular için gerçek-pozitif /
+  yanlış-pozitif kararı (kesin bulgular LLM'i atlar → kaynak tasarrufu).
+- **Zafiyet zinciri** — ayrı bulguları birleştirip saldırı senaryosu / kill-chain
+  (ör. zayıf JWT + IDOR → hesap devralma).
+- **Öncelik** — gerçek-dünya sömürülebilirliğine göre sıralama.
+- **Yönetici özeti** — 2–3 cümlelik Türkçe risk özeti.
+
+Sonuç konsol + HTML + JSON raporlarına gömülür; token kullanımı da yazdırılır
+(yerel modelde **ücretsiz**, ücretli sağlayıcıda tahmini maliyet).
+
+### Ücretsiz yol — Ollama (yerel, açık kaynak; önerilen)
+
+```bash
+# 1) Ollama'yi kur:  https://ollama.com
+# 2) Ucretsiz bir acik kaynak model indir (birini sec):
+ollama pull llama3.1          # veya: qwen2.5 · mistral · deepseek-r1 · gemma2
+# 3) Tara + analiz et (ekstra Python paketi GEREKMEZ):
+python scan.py --demo --llm --html rapor.html
+python scan.py --demo --llm --llm-model qwen2.5
+```
+
+### OpenAI-uyumlu uç (llama.cpp · LM Studio · vLLM · LocalAI · OpenRouter)
+
+```bash
+# Yerel OpenAI-uyumlu sunucu:
+python scan.py --demo --llm --llm-provider openai \
+  --llm-base-url http://localhost:8080/v1 --llm-model qwen2.5
+# OpenRouter'in ucretsiz modelleri (anahtar: $SCANNER_LLM_API_KEY / $OPENAI_API_KEY):
+python scan.py --demo --llm --llm-provider openai \
+  --llm-base-url https://openrouter.ai/api/v1 --llm-model meta-llama/llama-3.1-8b-instruct:free
+```
+
+### (Opsiyonel) Ücretli Claude API
+
+```bash
+pip install anthropic
+export ANTHROPIC_API_KEY=sk-ant-...     # PowerShell: $env:ANTHROPIC_API_KEY="..."
+python scan.py --demo --llm --llm-provider anthropic --llm-model claude-opus-5
+```
+
+| Seçenek | Ne yapar |
+|---|---|
+| `--llm` | LLM analistini aç |
+| `--llm-provider` | `ollama` (yerel/ücretsiz, **varsayılan**) · `openai` (OpenAI-uyumlu uç) · `anthropic` (ücretli) |
+| `--llm-model` | Model adı (ollama: `llama3.1`/`qwen2.5`/… · anthropic: `claude-opus-5`/`claude-haiku-4-5`) |
+| `--llm-base-url` | ollama/openai uç adresi (ör. `http://localhost:11434`, `.../v1`) |
+| `--llm-effort` | Sadece anthropic: `low`\|`medium`\|`high`\|`xhigh`\|`max` (varsayılan `low`) |
+| `--llm-max-findings` | LLM'e gönderilecek azami bulgu (varsayılan 40) |
+
+**Kaynak/token'ı kısan mekanizmalar:** bulgular kompakt bir "digest"e indirgenir
+(ham HTTP gövdesi gönderilmez, kanıt/URL kırpılır) · yalnızca belirsiz bulgular
+triyaja gider · **tek çağrı** · **structured output** (JSON şeması) ile kısa/kesin
+cevap · gönderilen bulgu sayısı `--llm-max-findings` ile üst-sınırlı. (Ücretli
+Claude yolunda ayrıca sabit sistem istemi **prompt caching** ile ~%90 ucuzlar.)
+
+> **Tamamen opsiyonel ve güvenli:** sağlayıcı kurulu/erişilebilir değilse analiz
+> **sessizce atlanır**, tarama aynen çalışır. LLM katmanı hedefe istek göndermez,
+> exploit üretmez — sadece mevcut bulguları yorumlar. Ortam değişkenleri:
+> `SCANNER_LLM_PROVIDER`, `SCANNER_LLM_MODEL`, `SCANNER_LLM_BASE_URL`,
+> `SCANNER_LLM_API_KEY`, `SCANNER_LLM_EFFORT`.
 
 ## İki mod: SAST (kaynak kod) + DAST (çalışan uygulama)
 
